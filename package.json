@@ -1,0 +1,15 @@
+{
+  "name": "flowtwin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FlowTwin local development orchestrator",
+  "scripts": {
+    "setup": "node scripts/setupLocal.js",
+    "dev": "npm run seed --prefix server && concurrently -k --names API,AI,WEB --prefix-colors blue,magenta,green \"npm run dev --prefix server\" \"python ai/manage.py runserver 127.0.0.1:8000 --noreload\" \"npm run dev --prefix client -- --host 0.0.0.0\"",
+    "check": "npm test --prefix server && python -m pytest -q ai && npm run build --prefix client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

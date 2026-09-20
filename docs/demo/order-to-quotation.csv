@@ -1,0 +1,6 @@
+step,actor,application,active_minutes,wait_minutes
+Receive customer request,Sales,WhatsApp,5,0
+Copy request details,Sales,Excel,12,0
+Check product availability,Sales,ERP,8,0
+Wait for production approval,Production manager,Email,3,60
+Prepare and send quotation,Sales,Email,10,0
