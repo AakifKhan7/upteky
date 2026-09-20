@@ -1,0 +1,464 @@
+{
+  "info": {
+    "name": "FlowTwin API",
+    "description": "Authentication, workflow discovery, simulation, and automation blueprint requests. Run register or login first to populate the token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "otherUserToken", "value": "" },
+    { "key": "exampleId", "value": "" },
+    { "key": "workflowProjectId", "value": "" },
+    { "key": "workflowArtifactId", "value": "" },
+    { "key": "workflowAnalysisId", "value": "" },
+    { "key": "workflowSimulationId", "value": "" },
+    { "key": "automationBlueprintId", "value": "" },
+    { "key": "missingId", "value": "000000000000000000000000" },
+    { "key": "resetToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "API health",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/health" }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('token', body.token);",
+                  "pm.test('created', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\",\n  \"email\": \"test.user@example.com\",\n  \"password\": \"Valid!Pass123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Register - 400 missing field",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"invalid@example.com\"\n}" },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('token', body.token);",
+                  "pm.test('logged in', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test.user@example.com\",\n  \"password\": \"Valid!Pass123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login - 400 invalid credentials",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test.user@example.com\",\n  \"password\": \"Wrong!Pass123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Current user",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Current user - 401 no token",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "Refresh token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/refresh-token"
+          }
+        },
+        {
+          "name": "Change password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Valid!Pass123\",\n  \"newPassword\": \"Changed!Pass123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/change-password"
+          }
+        },
+        {
+          "name": "Forgot password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"test.user@example.com\"\n}" },
+            "url": "{{baseUrl}}/auth/forgot-password"
+          }
+        },
+        {
+          "name": "Reset password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"Reset!Pass123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/reset-password"
+          }
+        },
+        {
+          "name": "Register admin - 403 regular user",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Second\",\n  \"lastName\": \"Admin\",\n  \"email\": \"second.admin@example.com\",\n  \"password\": \"Valid!Pass123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register-admin"
+          }
+        },
+        {
+          "name": "Register admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Second\",\n  \"lastName\": \"Admin\",\n  \"email\": \"second.admin@example.com\",\n  \"password\": \"Valid!Pass123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register-admin"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Workflow Projects",
+      "item": [
+        {
+          "name": "Create project",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('workflowProjectId', body.project._id);", "pm.test('created', () => pm.response.to.have.status(201));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Order to quotation\",\n  \"businessArea\": \"Sales operations\",\n  \"description\": \"Receive request in WhatsApp, then copy details to Excel, then check the ERP, then wait for approval, then send the quotation by email.\"\n}" },
+            "url": "{{baseUrl}}/workflow-projects"
+          }
+        },
+        {
+          "name": "Create project - 400 validation",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}" }, "url": "{{baseUrl}}/workflow-projects" }
+        },
+        {
+          "name": "List projects with filters",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/workflow-projects?q=order&businessArea=Sales%20operations&page=1&limit=10&sort=-createdAt" }
+        },
+        {
+          "name": "Get project",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/workflow-projects/{{workflowProjectId}}" }
+        },
+        {
+          "name": "Get project - 401 no token",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/workflow-projects/{{workflowProjectId}}" }
+        },
+        {
+          "name": "Get project - 403 wrong owner",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{otherUserToken}}" }], "url": "{{baseUrl}}/workflow-projects/{{workflowProjectId}}" }
+        },
+        {
+          "name": "Get project - 404 missing",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/workflow-projects/{{missingId}}" }
+        },
+        {
+          "name": "Update project",
+          "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"businessArea\": \"Revenue operations\"\n}" }, "url": "{{baseUrl}}/workflow-projects/{{workflowProjectId}}" }
+        },
+        {
+          "name": "Delete project - soft",
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/workflow-projects/{{workflowProjectId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Workflow Artifacts",
+      "item": [
+        {
+          "name": "Upload evidence",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('workflowArtifactId', body.artifact._id);", "pm.test('uploaded', () => pm.response.to.have.status(201));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": { "mode": "formdata", "formdata": [{ "key": "projectId", "value": "{{workflowProjectId}}", "type": "text" }, { "key": "notes", "value": "Sales receives the request in WhatsApp, then copies it to Excel, then checks ERP, waits for approval, and emails a quotation.", "type": "text" }, { "key": "file", "type": "file", "src": "" }] },
+            "url": "{{baseUrl}}/workflow-artifacts"
+          }
+        },
+        {
+          "name": "List project evidence",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/workflow-artifacts?projectId={{workflowProjectId}}&page=1&limit=20" }
+        },
+        {
+          "name": "Get evidence",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/workflow-artifacts/{{workflowArtifactId}}" }
+        },
+        {
+          "name": "Update evidence notes",
+          "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Verified by the sales operations owner.\"\n}" }, "url": "{{baseUrl}}/workflow-artifacts/{{workflowArtifactId}}" }
+        },
+        {
+          "name": "Delete evidence - soft",
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/workflow-artifacts/{{workflowArtifactId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Workflow Analyses",
+      "item": [
+        {
+          "name": "Analyze workflow",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('workflowAnalysisId', body.analysis._id);", "pm.test('analyzed', () => pm.response.to.have.status(201));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"projectId\": \"{{workflowProjectId}}\",\n  \"artifactIds\": [\"{{workflowArtifactId}}\"]\n}" }, "url": "{{baseUrl}}/workflow-analyses" }
+        },
+        {
+          "name": "List analyses",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/workflow-analyses?projectId={{workflowProjectId}}&page=1&limit=20" }
+        },
+        {
+          "name": "Get analysis",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/workflow-analyses/{{workflowAnalysisId}}" }
+        },
+        {
+          "name": "Save clarification answers",
+          "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"clarificationQuestions\": [{\n    \"question\": \"Which step requires manager approval?\",\n    \"answer\": \"Discounts above 10%.\"\n  }]\n}" }, "url": "{{baseUrl}}/workflow-analyses/{{workflowAnalysisId}}" }
+        },
+        {
+          "name": "Delete analysis - soft",
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/workflow-analyses/{{workflowAnalysisId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Workflow Simulations",
+      "item": [
+        {
+          "name": "Run simulation",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('workflowSimulationId', body.simulation._id);", "pm.test('simulated', () => pm.response.to.have.status(201));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"analysisId\": \"{{workflowAnalysisId}}\",\n  \"dailyItems\": 50,\n  \"availableEmployees\": 3,\n  \"workingMinutesPerDay\": 480\n}" }, "url": "{{baseUrl}}/workflow-simulations" }
+        },
+        {
+          "name": "List simulations",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/workflow-simulations?projectId={{workflowProjectId}}&analysisId={{workflowAnalysisId}}" }
+        },
+        {
+          "name": "Recalculate simulation",
+          "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"dailyItems\": 75,\n  \"availableEmployees\": 4\n}" }, "url": "{{baseUrl}}/workflow-simulations/{{workflowSimulationId}}" }
+        },
+        {
+          "name": "Delete simulation - soft",
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/workflow-simulations/{{workflowSimulationId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Automation Blueprints",
+      "item": [
+        {
+          "name": "Generate blueprint",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('automationBlueprintId', body.blueprint._id);", "pm.test('generated', () => pm.response.to.have.status(201));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"analysisId\": \"{{workflowAnalysisId}}\",\n  \"simulationId\": \"{{workflowSimulationId}}\"\n}" }, "url": "{{baseUrl}}/automation-blueprints" }
+        },
+        {
+          "name": "List blueprints",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/automation-blueprints?projectId={{workflowProjectId}}&analysisId={{workflowAnalysisId}}" }
+        },
+        {
+          "name": "Get blueprint",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/automation-blueprints/{{automationBlueprintId}}" }
+        },
+        {
+          "name": "Update blueprint",
+          "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"overview\": \"Approved pilot plan for sales operations.\"\n}" }, "url": "{{baseUrl}}/automation-blueprints/{{automationBlueprintId}}" }
+        },
+        {
+          "name": "Delete blueprint - soft",
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/automation-blueprints/{{automationBlueprintId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Examples",
+      "item": [
+        {
+          "name": "Add",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('exampleId', body.example._id);",
+                  "pm.test('audit fields exist', () => {",
+                  "  pm.expect(body.example.createdBy).to.exist;",
+                  "  pm.expect(body.example.createdAt).to.exist;",
+                  "  pm.expect(body.example.isDeleted).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"First example\",\n  \"description\": \"Canonical module\"\n}" },
+            "url": "{{baseUrl}}/examples"
+          }
+        },
+        {
+          "name": "Add - 400 validation",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/examples"
+          }
+        },
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/examples"
+          }
+        },
+        {
+          "name": "List - filters",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/examples?q=first&page=1&limit=5&sort=-createdAt"
+          }
+        },
+        {
+          "name": "List by id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/examples/{{exampleId}}"
+          }
+        },
+        {
+          "name": "List by id - 403 wrong owner",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{otherUserToken}}" }],
+            "url": "{{baseUrl}}/examples/{{exampleId}}"
+          }
+        },
+        {
+          "name": "List by id - 404 missing",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/examples/{{missingId}}"
+          }
+        },
+        {
+          "name": "List - 401 no token",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/examples" }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Updated example\"\n}" },
+            "url": "{{baseUrl}}/examples/{{exampleId}}"
+          }
+        },
+        {
+          "name": "Delete - soft",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/examples/{{exampleId}}"
+          }
+        }
+      ]
+    }
+  ]
+}
