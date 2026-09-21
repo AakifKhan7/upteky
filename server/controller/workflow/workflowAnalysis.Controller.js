@@ -77,7 +77,7 @@ const workflowAnalysisController = {
         });
 
         analysis.clarificationQuestions = verification.clarificationQuestions || questionsToVerify;
-        if (verification.bottlenecks && verification.bottlenecks.length) {
+        if (Array.isArray(verification.bottlenecks)) {
           analysis.bottlenecks = verification.bottlenecks;
         }
       }

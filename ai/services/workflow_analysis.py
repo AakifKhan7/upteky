@@ -374,20 +374,28 @@ def detect_bottlenecks(nodes, edges):
         reason = ""
         suggestion = ""
         if node_type == "manual-data-entry" or any(word in lowered for word in ["copy", "excel"]):
-            score = 88
-            reason = "Information is manually transferred between systems, increasing time and error risk."
+            score = min(98, max(45, 52 + int(duration * 3)))
+            reason = (
+                f"Information is manually entered into {application or 'a spreadsheet'} "
+                f"({int(duration)} min active work), increasing cycle time and transcription error risk."
+            )
             suggestion = "Capture structured data once and synchronize it with the destination system."
-        elif wait >= 20 or node_type == "wait":
-            score = min(95, 60 + int(wait / 5))
-            reason = "The workflow pauses while another person or system provides information."
-            suggestion = "Introduce a tracked request, notification, and escalation path."
+        elif wait > 0 or node_type == "wait":
+            if wait >= 20:
+                score = min(95, 60 + int(wait / 5))
+            elif wait >= 10:
+                score = min(60, 45 + int(wait))
+            else:
+                score = min(45, 30 + int(wait * 2))
+            reason = f"The workflow pauses for ~{int(wait)} min while awaiting response or external input."
+            suggestion = "Introduce automated notifications, status tracking, and escalation paths."
         elif node_type == "approval" or "approv" in lowered:
-            score = 68
-            reason = "A centralized approval can block every item in the queue."
+            score = min(92, max(45, 50 + int(wait / 4)))
+            reason = f"A centralized approval checkpoint blocks the queue (causes {int(wait)} min wait)."
             suggestion = "Use rule-based routing while retaining human approval for exceptions."
-        elif manual and duration >= 10:
-            score = 62
-            reason = "A repetitive human task consumes significant active processing time."
+        elif manual and duration >= 4:
+            score = min(85, max(35, 40 + int(duration * 2.2)))
+            reason = f"Repetitive manual task consuming {int(duration)} active minutes per item."
             suggestion = "Standardize inputs and automate the repeatable portion of the task."
 
         if score:

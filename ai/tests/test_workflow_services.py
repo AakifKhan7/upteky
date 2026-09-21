@@ -198,3 +198,39 @@ def test_verify_clarification_answers_updates_approval_bottleneck():
     approval_b = next(b for b in updated_bottlenecks if b["nodeKey"] == "wait-for-approval")
     assert "Discounts above 10%" in approval_b["suggestedAutomation"]
 
+
+def test_bottleneck_score_scales_when_time_reduced():
+    nodes_original = [
+        {
+            "nodeKey": "excel-step",
+            "title": "Copy data to Excel",
+            "actor": "Sales",
+            "application": "Excel",
+            "durationMinutes": 12,
+            "waitMinutes": 0,
+            "manual": True,
+            "nodeType": "manual-data-entry",
+        }
+    ]
+    nodes_reduced = [
+        {
+            "nodeKey": "excel-step",
+            "title": "Copy data to Excel",
+            "actor": "Sales",
+            "application": "Excel",
+            "durationMinutes": 5,
+            "waitMinutes": 0,
+            "manual": True,
+            "nodeType": "manual-data-entry",
+        }
+    ]
+    b_orig = detect_bottlenecks(nodes_original, [])
+    b_red = detect_bottlenecks(nodes_reduced, [])
+
+    assert len(b_orig) == 1
+    assert len(b_red) == 1
+    assert b_orig[0]["score"] == 88
+    assert b_red[0]["score"] < 88
+    assert b_red[0]["score"] == 67
+
+
