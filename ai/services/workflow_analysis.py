@@ -425,3 +425,125 @@ def analyze_workflow(payload, files=None):
     normalized = normalize_workflow(result)
     normalized["bottlenecks"] = detect_bottlenecks(normalized["nodes"], normalized["edges"])
     return normalized
+
+
+def verify_clarification_answers(payload):
+    nodes = payload.get("nodes", [])
+    edges = payload.get("edges", [])
+    bottlenecks = [dict(b) for b in payload.get("bottlenecks", [])]
+    raw_questions = payload.get("clarificationQuestions", [])
+
+    verified_questions = []
+
+    gemini_key = os.getenv("GEMINI_API_KEY")
+    if gemini_key:
+        try:
+            from google import genai
+            from google.genai import types
+
+            prompt = (
+                "You are an expert workflow automation engineer. A user provided answers to workflow clarification questions. "
+                "Verify whether each answer provides a concrete, coherent business rule, threshold, exception, or timing clarification. "
+                "For each answer, return verified (boolean), concise feedback explaining how the rule is applied or why it is invalid, and optional appliedNodeKey. "
+                f"Workflow nodes: {json.dumps(nodes)}. Questions & answers: {json.dumps(raw_questions)}."
+            )
+            client = genai.Client(api_key=gemini_key)
+            response = client.models.generate_content(
+                model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+                contents=[prompt],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                ),
+            )
+            gemini_result = json.loads(response.text)
+            if isinstance(gemini_result, list):
+                verified_questions = gemini_result
+            elif isinstance(gemini_result, dict) and "questions" in gemini_result:
+                verified_questions = gemini_result["questions"]
+        except Exception:
+            verified_questions = []
+
+    if not verified_questions or len(verified_questions) != len(raw_questions):
+        verified_questions = []
+        for item in raw_questions:
+            question = str(item.get("question", "")).strip()
+            answer = str(item.get("answer", "")).strip()
+            if not answer:
+                verified_questions.append({
+                    "question": question,
+                    "answer": "",
+                    "verified": False,
+                    "feedback": "No answer provided yet. Add the process owner's rule or clarification.",
+                    "appliedNodeKey": "",
+                })
+                continue
+
+            lowered_q = question.lower()
+            lowered_a = answer.lower()
+
+            if any(k in lowered_q or k in lowered_a for k in ["approv", "manager", "discount", "threshold", "signoff", "limit", "%", "$"]):
+                applied_key = ""
+                for n in nodes:
+                    if n.get("nodeType") == "approval" or "approv" in n.get("title", "").lower():
+                        applied_key = n.get("nodeKey", "")
+                        break
+                feedback = (
+                    f"Verified: Approval threshold captured. Standard items can be auto-routed; "
+                    f"exceptions require sign-off based on: '{answer.rstrip('.')}'."
+                )
+                verified_questions.append({
+                    "question": question,
+                    "answer": answer,
+                    "verified": True,
+                    "feedback": feedback,
+                    "appliedNodeKey": applied_key,
+                })
+                for b in bottlenecks:
+                    if b.get("nodeKey") == applied_key or "approv" in b.get("title", "").lower() or "approval" in b.get("reason", "").lower():
+                        b["suggestedAutomation"] = (
+                            f"Implement rule-based approval routing: {answer.rstrip('.')}. Auto-approve below threshold, route exceptions to manager."
+                        )
+                        b["reason"] = f"Centralized approval checkpoint governed by rule: {answer.rstrip('.')}."
+
+            elif any(k in lowered_q or k in lowered_a for k in ["exception", "stock", "inventory", "unavailable", "error", "delay", "fail"]):
+                applied_key = ""
+                for n in nodes:
+                    if any(sys_k in n.get("application", "").lower() for sys_k in ["erp", "system", "database", "inventory"]):
+                        applied_key = n.get("nodeKey", "")
+                        break
+                feedback = (
+                    f"Verified: Exception path documented. System will validate preconditions to prevent failure from: '{answer.rstrip('.')}'."
+                )
+                verified_questions.append({
+                    "question": question,
+                    "answer": answer,
+                    "verified": True,
+                    "feedback": feedback,
+                    "appliedNodeKey": applied_key,
+                })
+                for b in bottlenecks:
+                    if b.get("nodeKey") == applied_key or "stock" in b.get("title", "").lower() or "erp" in b.get("reason", "").lower():
+                        b["suggestedAutomation"] = f"Automate early availability check and alert on exceptions: {answer.rstrip('.')}."
+
+            elif len(answer) >= 5:
+                verified_questions.append({
+                    "question": question,
+                    "answer": answer,
+                    "verified": True,
+                    "feedback": "Verified: Process rule documented and integrated into the automation blueprint.",
+                    "appliedNodeKey": "",
+                })
+            else:
+                verified_questions.append({
+                    "question": question,
+                    "answer": answer,
+                    "verified": False,
+                    "feedback": "Answer is too brief to extract an automation rule. Please specify the role, criteria, or threshold.",
+                    "appliedNodeKey": "",
+                })
+
+    return {
+        "clarificationQuestions": verified_questions,
+        "bottlenecks": bottlenecks,
+    }
+

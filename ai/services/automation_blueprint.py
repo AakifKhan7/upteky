@@ -53,12 +53,42 @@ def build_blueprint(payload):
             }
         )
 
+    overview = (
+        "A controlled future-state workflow that automates high-confidence repetitive steps "
+        "while retaining human review for approvals and exceptions."
+    )
+
+    verified_questions = [
+        q for q in analysis.get("clarificationQuestions", [])
+        if q.get("verified") or (q.get("answer") and len(str(q.get("answer")).strip()) >= 5)
+    ]
+
+    if verified_questions:
+        rule_summaries = [f"{q['answer'].strip().rstrip('.')}" for q in verified_questions]
+        overview += f" Incorporates verified rules from human review: {'; '.join(rule_summaries)}."
+
+        for q in verified_questions:
+            ans = q["answer"].strip()
+            lowered = f"{q.get('question', '')} {ans}".lower()
+            if any(k in lowered for k in ["approv", "manager", "discount", "threshold", "limit"]):
+                # Enhance approval recommendation
+                for rec in recommendations:
+                    if "approv" in rec["title"].lower() or rec.get("requiresHumanApproval"):
+                        rec["solution"] = f"Implement automated rule-based routing: {ans}. Auto-approve within limits, route exceptions to manager."
+                        rec["problem"] = f"Centralized approval checkpoint governed by confirmed rule: {ans}."
+            elif any(k in lowered for k in ["exception", "stock", "inventory", "unavailable"]):
+                recommendations.append({
+                    "title": "Automate exception handling & stock alerts",
+                    "problem": f"Operational exceptions noted during review: {ans}.",
+                    "solution": "Add automated pre-validation to detect stock or lead-time issues immediately before queueing orders.",
+                    "impact": "Eliminate stalled workflows and reduce client wait time.",
+                    "integration": "Express integration service with ERP API",
+                    "requiresHumanApproval": False,
+                })
+
     return {
         "name": f"{project['name']} automation blueprint",
-        "overview": (
-            "A controlled future-state workflow that automates high-confidence repetitive steps "
-            "while retaining human review for approvals and exceptions."
-        ),
+        "overview": overview,
         "recommendations": recommendations,
         "proposedNodes": proposed_nodes,
         "proposedEdges": analysis.get("edges", []),
@@ -80,3 +110,4 @@ def build_blueprint(payload):
             },
         ],
     }
+

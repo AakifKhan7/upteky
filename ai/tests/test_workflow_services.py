@@ -153,3 +153,48 @@ def test_blueprint_keeps_approval_human_and_automates_reentry():
     assert proposed["copy-to-excel"]["manual"] is False
     assert proposed["wait-for-approval"]["manual"] is True
     assert len(result["implementationPhases"]) == 3
+
+
+def test_verify_clarification_answers_updates_approval_bottleneck():
+    from services.workflow_analysis import verify_clarification_answers
+
+    nodes = sample_nodes()
+    bottlenecks = [
+        {
+            "nodeKey": "wait-for-approval",
+            "title": "Wait for approval",
+            "score": 72,
+            "reason": "Approval wait",
+            "suggestedAutomation": "Route and track the approval",
+        }
+    ]
+    clarification_questions = [
+        {
+            "question": "Which step requires a manager or customer approval?",
+            "answer": "Discounts above 10% require the sales manager.",
+        },
+        {
+            "question": "What exceptions occur most often in this workflow?",
+            "answer": "Requested inventory is not available in ERP.",
+        },
+    ]
+
+    result = verify_clarification_answers(
+        {
+            "nodes": nodes,
+            "edges": sample_edges(),
+            "bottlenecks": bottlenecks,
+            "clarificationQuestions": clarification_questions,
+        }
+    )
+
+    verified_questions = result["clarificationQuestions"]
+    assert len(verified_questions) == 2
+    assert verified_questions[0]["verified"] is True
+    assert "Approval threshold" in verified_questions[0]["feedback"]
+    assert verified_questions[1]["verified"] is True
+
+    updated_bottlenecks = result["bottlenecks"]
+    approval_b = next(b for b in updated_bottlenecks if b["nodeKey"] == "wait-for-approval")
+    assert "Discounts above 10%" in approval_b["suggestedAutomation"]
+
