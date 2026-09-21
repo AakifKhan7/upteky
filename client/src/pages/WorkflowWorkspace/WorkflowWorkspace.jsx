@@ -182,7 +182,7 @@ const WorkflowWorkspace = () => {
         clarificationQuestions: analysis.clarificationQuestions.map(({ question, answer }) => ({ question, answer: answer || "" })),
       });
       setAnalysis((current) => ({ ...current, ...data.analysis }));
-      toast.success("Workflow review saved");
+      toast.success("Review verified and bottlenecks updated!");
     } catch (error) {
       reportError(error);
     } finally {
@@ -427,14 +427,27 @@ const WorkflowWorkspace = () => {
               <div className="section-title"><span className="icon-badge"><Lightbulb size={18} /></span><div><h2>Human review</h2><p>Resolve the unknowns before automating.</p></div></div>
               <div className="question-list">
                 {analysis.clarificationQuestions.map((item, index) => (
-                  <label className="field" key={`${item.question}-${index}`}>
-                    {item.question}
-                    <textarea value={item.answer || ""} onChange={(event) => answerQuestion(index, event.target.value)} placeholder="Add the process owner's answer" />
-                  </label>
+                  <div className="review-question-item" key={`${item.question}-${index}`}>
+                    <label className="field">
+                      <div className="review-question-header">
+                        <span>{item.question}</span>
+                        {item.verified && (
+                          <span className="verified-badge"><CheckCircle2 size={13} /> Verified rule</span>
+                        )}
+                      </div>
+                      <textarea value={item.answer || ""} onChange={(event) => answerQuestion(index, event.target.value)} placeholder="Add the process owner's answer" />
+                    </label>
+                    {item.feedback && (
+                      <div className={`review-ai-feedback ${item.verified ? "verified" : "pending"}`}>
+                        {item.verified ? <Sparkles size={14} /> : <AlertCircle size={14} />}
+                        <span>{item.feedback}</span>
+                      </div>
+                    )}
+                  </div>
                 ))}
               </div>
               <div className="inline-actions">
-                <button className="button-secondary" disabled={working === "confirm"} onClick={confirmMap}>{working === "confirm" ? "Saving…" : "Save review"}</button>
+                <button className="button-secondary" disabled={working === "confirm"} onClick={confirmMap}>{working === "confirm" ? "Verifying & saving…" : "Save review"}</button>
                 <button className="button-primary" onClick={() => setActivePhase("impact")}>Estimate impact <ArrowRight size={17} /></button>
               </div>
             </div>
