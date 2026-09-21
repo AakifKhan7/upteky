@@ -20,6 +20,7 @@ const automationBlueprintService = {
         })),
         edges: analysis.edges,
         bottlenecks: analysis.bottlenecks,
+        clarificationQuestions: analysis.clarificationQuestions || [],
       },
       simulation: simulation
         ? { assumptions: simulation.assumptions, baseline: simulation.baseline, proposed: simulation.proposed }

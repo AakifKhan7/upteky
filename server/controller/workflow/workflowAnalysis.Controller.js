@@ -54,7 +54,19 @@ const workflowAnalysisController = {
       if (req.body.nodes !== undefined) analysis.nodes = req.body.nodes;
       if (req.body.edges !== undefined) analysis.edges = req.body.edges;
       if (req.body.clarificationQuestions !== undefined) {
-        analysis.clarificationQuestions = req.body.clarificationQuestions;
+        const hasAnswers = req.body.clarificationQuestions.some((q) => q.answer && q.answer.trim());
+        if (hasAnswers) {
+          const verification = await workflowAnalysisService.verifyReview({
+            analysis,
+            clarificationQuestions: req.body.clarificationQuestions,
+          });
+          analysis.clarificationQuestions = verification.clarificationQuestions || req.body.clarificationQuestions;
+          if (verification.bottlenecks && verification.bottlenecks.length) {
+            analysis.bottlenecks = verification.bottlenecks;
+          }
+        } else {
+          analysis.clarificationQuestions = req.body.clarificationQuestions;
+        }
       }
       const hasOpenQuestions = analysis.clarificationQuestions.some((item) => !item.answer?.trim());
       analysis.status = await statusHelper.getStatusIdByName(hasOpenQuestions ? "needs-review" : "completed", false);
@@ -63,6 +75,8 @@ const workflowAnalysisController = {
       await analysis.populate([
         { path: "status", select: "status" },
         { path: "nodes.nodeType", select: "name label" },
+        { path: "project", select: "name businessArea" },
+        { path: "artifacts", select: "originalName mimeType notes" },
       ]);
 
       res.json({ message: "Workflow analysis updated successfully", analysis });

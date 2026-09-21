@@ -40,6 +40,9 @@ const ClarificationQuestionSchema = new mongoose.Schema(
   {
     question: { type: String, required: true, trim: true },
     answer: { type: String, trim: true },
+    verified: { type: Boolean, default: false },
+    feedback: { type: String, trim: true },
+    appliedNodeKey: { type: String, trim: true },
   },
   { _id: false }
 );

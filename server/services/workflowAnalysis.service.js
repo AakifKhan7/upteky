@@ -70,6 +70,43 @@ const workflowAnalysisService = {
       throw error;
     }
   },
+
+  verifyReview: async ({ analysis, clarificationQuestions }) => {
+    try {
+      const payload = {
+        nodes: analysis.nodes.map((node) => ({
+          nodeKey: node.nodeKey,
+          title: node.title,
+          actor: node.actor,
+          application: node.application,
+          durationMinutes: node.durationMinutes,
+          waitMinutes: node.waitMinutes,
+          manual: node.manual,
+          nodeType: node.nodeType?.name || "human-task",
+        })),
+        edges: analysis.edges || [],
+        bottlenecks: analysis.bottlenecks || [],
+        clarificationQuestions: clarificationQuestions || [],
+      };
+
+      const response = await aiClient.post("/workflow-analyses/verify-review", payload);
+      return response.result || { clarificationQuestions, bottlenecks: analysis.bottlenecks };
+    } catch (error) {
+      console.warn("AI review verification fallback:", error.message);
+      return {
+        clarificationQuestions: (clarificationQuestions || []).map((item) => ({
+          question: item.question,
+          answer: item.answer || "",
+          verified: Boolean(item.answer && item.answer.trim().length >= 4),
+          feedback: item.answer && item.answer.trim().length >= 4
+            ? "Rule captured and queued for automation blueprint."
+            : "No rule or clarification provided.",
+        })),
+        bottlenecks: analysis.bottlenecks || [],
+      };
+    }
+  },
 };
 
 export default workflowAnalysisService;
+
