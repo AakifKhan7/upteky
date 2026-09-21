@@ -64,4 +64,16 @@ Date: 2026-09-21
 - Verified all 8 Node server tests pass.
 - Verified Vite client production build succeeds with zero errors.
 - Updated project AST knowledge graph with `graphify update .`.
+
+7. Workflow Estimation & Impact Simulation Verification
+--------------------------------------------------------------------------------
+- Audited mathematical modeling in `ai/services/workflow_simulation.py` against live project records:
+  * Baseline metrics: Exact sums of processing minutes, wait minutes, actor handoffs, manual steps count, and daily capacity derived from staffing assumptions.
+  * Proposed future state modeling: Bottleneck steps (score >= 60) have processing time reduced by 65% (duration * 0.35) for repetitive automatable tasks, approvals maintain human sign-off duration, queue wait delays drop by 75% (wait * 0.25) via auto-routing.
+  * Daily capacity formula: `floor(availableEmployees * workingMinutesPerDay / activeProcessingTime)` accurately measures team throughput boost.
+- Enhanced type resilience and normalization:
+  * Cast assumptions safely in Python service to avoid typing or null issues.
+  * Normalized actor names (trimmed and case-insensitive) in handoff transitions.
+  * Displayed model methodology and automated step notes directly in the Impact Card on the React frontend (`WorkflowWorkspace.jsx`).
+  * Configured the "Estimate impact" button to automatically trigger simulation on progression from Process Map.
 ================================================================================

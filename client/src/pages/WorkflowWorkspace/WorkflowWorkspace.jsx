@@ -310,6 +310,29 @@ const WorkflowWorkspace = () => {
     }
   };
 
+  const goToImpact = async () => {
+    setActivePhase("impact");
+    if (!simulation && analysis) {
+      setWorking("simulation");
+      setPageError("");
+      try {
+        const payload = {
+          analysisId: analysis._id,
+          dailyItems: Number(assumptions.dailyItems),
+          availableEmployees: Number(assumptions.availableEmployees),
+          workingMinutesPerDay: Number(assumptions.workingMinutesPerDay),
+        };
+        const data = await workflowSimulationApi.create(payload);
+        setSimulation(data.simulation);
+        toast.success("Impact simulation complete");
+      } catch (error) {
+        reportError(error);
+      } finally {
+        setWorking("");
+      }
+    }
+  };
+
   const generateBlueprint = async () => {
     if (!analysis) return;
     setWorking("blueprint");
@@ -674,7 +697,9 @@ const WorkflowWorkspace = () => {
               </div>
               <div className="inline-actions">
                 <button className="button-secondary" disabled={working === "confirm"} onClick={confirmMap}>{working === "confirm" ? "Verifying & saving…" : "Save review"}</button>
-                <button className="button-primary" onClick={() => setActivePhase("impact")}>Estimate impact <ArrowRight size={17} /></button>
+                <button className="button-primary" disabled={working === "simulation"} onClick={goToImpact}>
+                  {working === "simulation" ? "Estimating…" : <>Estimate impact <ArrowRight size={17} /></>}
+                </button>
               </div>
             </div>
           </div>
@@ -716,6 +741,16 @@ const WorkflowWorkspace = () => {
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
+                {simulation.notes?.length > 0 && (
+                  <div style={{ margin: "1rem 0", padding: "0.75rem 1rem", background: "rgba(15, 118, 110, 0.05)", borderRadius: "8px", border: "1px solid rgba(15, 118, 110, 0.15)" }}>
+                    <p style={{ margin: "0 0 0.4rem 0", fontSize: "0.85rem", fontWeight: "600", color: "#0f766e" }}>Model Methodology & Notes</p>
+                    {simulation.notes.map((note, index) => (
+                      <p key={index} style={{ margin: "0.2rem 0", fontSize: "0.82rem", color: "#475569" }}>
+                        ✓ {note}
+                      </p>
+                    ))}
+                  </div>
+                )}
                 <button className="button-primary blueprint-button" disabled={working === "blueprint"} onClick={generateBlueprint}>
                   <Sparkles size={17} /> {working === "blueprint" ? "Designing…" : "Generate automation blueprint"}
                 </button>

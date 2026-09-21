@@ -6,7 +6,7 @@ def count_handoffs(nodes):
         1
         for index in range(len(nodes) - 1)
         if nodes[index].get("actor") and nodes[index + 1].get("actor")
-        and nodes[index]["actor"] != nodes[index + 1]["actor"]
+        and str(nodes[index]["actor"]).strip().lower() != str(nodes[index + 1]["actor"]).strip().lower()
     )
 
 
@@ -33,7 +33,10 @@ def simulate_workflow(payload):
     waiting = sum(float(node.get("waitMinutes", 0) or 0) for node in nodes)
     manual_steps = sum(1 for node in nodes if node.get("manual", True))
     handoffs = count_handoffs(nodes)
-    available_minutes = assumptions["availableEmployees"] * assumptions["workingMinutesPerDay"]
+
+    available_employees = float(assumptions.get("availableEmployees", 3) or 3)
+    working_minutes = float(assumptions.get("workingMinutesPerDay", 480) or 480)
+    available_minutes = available_employees * working_minutes
 
     proposed_processing = 0
     proposed_waiting = 0
@@ -59,9 +62,10 @@ def simulate_workflow(payload):
         max(manual_steps - automated_steps, 0),
         available_minutes,
     )
+    step_phrase = "1 high-scoring manual step was" if automated_steps == 1 else f"{automated_steps} high-scoring manual steps were"
     notes = [
         "Results are estimates based on confirmed step durations and supplied staffing assumptions.",
-        f"The model evaluated {assumptions['dailyItems']} incoming items per day.",
-        f"{automated_steps} high-scoring manual steps were treated as partially automatable.",
+        f"The model evaluated {assumptions.get('dailyItems', 50)} incoming items per day.",
+        f"{step_phrase} treated as partially automatable.",
     ]
     return {"baseline": baseline, "proposed": proposed, "notes": notes}
