@@ -137,10 +137,17 @@ const WorkflowWorkspace = () => {
     setPageError("");
     try {
       const data = await workflowAnalysisApi.update(analysis._id, {
-        nodes: editableNodes.map((n) => ({
-          ...n,
+        nodes: editableNodes.map((n, i) => ({
+          nodeKey: n.nodeKey || `step-${i + 1}`,
+          title: (n.title || `Step ${i + 1}`).trim(),
+          actor: (n.actor || "Operations").trim(),
+          application: (n.application || "Manual process").trim(),
           durationMinutes: Math.max(Number(n.durationMinutes) || 0, 0),
           waitMinutes: Math.max(Number(n.waitMinutes) || 0, 0),
+          manual: n.manual !== false,
+          nodeType: (typeof n.nodeType === "object" && n.nodeType?._id)
+            ? n.nodeType._id
+            : (n.nodeType || "human-task"),
         })),
       });
       setAnalysis((current) => ({ ...current, ...data.analysis }));

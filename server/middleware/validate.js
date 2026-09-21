@@ -59,7 +59,7 @@ const workflowNodeValidation = Joi.object({
   durationMinutes: Joi.number().min(0).max(100000).required(),
   waitMinutes: Joi.number().min(0).max(100000).required(),
   manual: Joi.boolean().required(),
-  nodeType: objectId.required(),
+  nodeType: Joi.alternatives().try(objectId, Joi.string().trim().min(2).max(100)).required(),
   evidence: Joi.string().trim().max(2000).allow(""),
 });
 

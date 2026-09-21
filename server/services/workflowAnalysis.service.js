@@ -5,23 +5,40 @@ import workflowLookupHelper from "../helper/workflowLookup.helper.js";
 
 const mapNodes = async (nodes) => {
   const nodeTypes = await workflowLookupHelper.getNodeTypeMap();
-  const defaultType = nodeTypes.get("human-task");
+  const validIds = new Set(Array.from(nodeTypes.values()).map((id) => id.toString()));
+  const defaultType = nodeTypes.get("human-task") || Array.from(nodeTypes.values())[0];
   if (!defaultType) {
     throw new Error("Workflow node types have not been seeded");
   }
 
-  return nodes.map((node, index) => ({
-    nodeKey: node.nodeKey || `step-${index + 1}`,
-    title: node.title,
-    description: node.description || "",
-    actor: node.actor || "",
-    application: node.application || "",
-    durationMinutes: Number(node.durationMinutes || 0),
-    waitMinutes: Number(node.waitMinutes || 0),
-    manual: node.manual !== false,
-    nodeType: nodeTypes.get(workflowLookupHelper.normalizeName(node.nodeType)) || defaultType,
-    evidence: node.evidence || "",
-  }));
+  return nodes.map((node, index) => {
+    let resolvedType = defaultType;
+    const rawType = typeof node.nodeType === "object" && node.nodeType !== null
+      ? (node.nodeType._id?.toString() || node.nodeType.name || "")
+      : String(node.nodeType || "");
+
+    if (validIds.has(rawType)) {
+      resolvedType = rawType;
+    } else {
+      const normalized = workflowLookupHelper.normalizeName(rawType);
+      if (nodeTypes.has(normalized)) {
+        resolvedType = nodeTypes.get(normalized);
+      }
+    }
+
+    return {
+      nodeKey: node.nodeKey || `step-${index + 1}`,
+      title: node.title,
+      description: node.description || "",
+      actor: node.actor || "",
+      application: node.application || "",
+      durationMinutes: Number(node.durationMinutes || 0),
+      waitMinutes: Number(node.waitMinutes || 0),
+      manual: node.manual !== false,
+      nodeType: resolvedType,
+      evidence: node.evidence || "",
+    };
+  });
 };
 
 const workflowAnalysisService = {
