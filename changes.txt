@@ -1,0 +1,67 @@
+================================================================================
+FlowTwin — Project Changes & Enhancement Log
+Branch: newChnages
+Date: 2026-09-21
+================================================================================
+
+1. AI Auto-Verification & Human Review Integration
+--------------------------------------------------------------------------------
+- Added stateless AI review verification endpoint (`POST /workflow-analyses/verify-review`) in the Django AI service.
+- Evaluates answers provided in the "Human Review" section against workflow context using Gemini (if GEMINI_API_KEY is configured) or a deterministic rules engine.
+- Extracts business rules (approval thresholds, exception paths, and timing clarifications) and marks questions with verification status (`verified: true/false`).
+- Returns contextual feedback for each answered question (e.g., "Verified: Approval threshold captured. Standard items can be auto-routed; exceptions require sign-off based on: 'Discounts above 10% need manager approval'").
+- Enriched Mongoose `WorkflowAnalysis` model schema to store `verified`, `feedback`, and `appliedNodeKey` on clarification questions.
+- Integrated verified rules into the Automation Blueprint generation service (`POST /automation-blueprints`), injecting human-confirmed governance rules and exception-handling workflows into the target implementation plan and overview.
+- Added green "Verified rule" badges and feedback explanations directly under each question in the React UI (`WorkflowWorkspace.jsx`).
+
+2. Interactive Workflow Step Editor on Process Map
+--------------------------------------------------------------------------------
+- Added a "Modify Workflow Steps" interactive slide-down panel in the Process Map card on the React frontend.
+- Allows clients and users to directly:
+  * Edit Step Titles
+  * Change System / Application (e.g. switch from Excel to ERP or custom API)
+  * Change Actor / Role (e.g. Sales, Manager, Operations)
+  * Adjust Work Duration (minutes)
+  * Adjust Wait Time (minutes)
+  * Delete any step with a single click (minimum 2 steps safeguarded)
+  * Add new steps using the "+ Add Step" button
+- Added "Save & Recompute" action that sends updated nodes to the backend, updates MongoDB, and immediately refreshes:
+  * The React Flow visual diagram
+  * The bottleneck calculations under "Why work slows down"
+  * The What-If simulation metrics in Step 3
+  * The Blueprint recommendations in Step 4
+
+3. Step Reordering Controls
+--------------------------------------------------------------------------------
+- Added "Move Earlier" (▲) and "Move Later" (▼) reordering buttons to each step row in the Step Editor.
+- Real-time sequence updates: step numbering (1, 2, 3...) updates immediately.
+- On saving, the backend automatically re-links sequential edges (Step 1 -> Step 2 -> Step 3...) to match the new order.
+- Updates handoff metrics between distinct applications/actors accordingly.
+
+4. Continuous Dynamic Bottleneck Score Scaling
+--------------------------------------------------------------------------------
+- Replaced rigid binary threshold scoring in `detect_bottlenecks` with smooth continuous severity scaling.
+- Reducing step durations or wait times now dynamically scales down bottleneck scores rather than abruptly dropping them from the "Why work slows down" list:
+  * Manual data entry / spreadsheets: base 52 risk + 3 * duration (e.g., 12 mins = 88 score; reduced to 5 mins = 67 score).
+  * Wait times: scale progressively based on wait minutes (60 mins = 72; 30 mins = 66; 15 mins = 60; 5 mins = 40).
+  * Approvals: base 50 + wait penalty; reducing approval wait smoothly lowers friction score while keeping governance visible.
+  * Repetitive manual tasks: scale smoothly with duration (40 + 2.2 * duration).
+
+5. Backend Validation & Robustness Fixes
+--------------------------------------------------------------------------------
+- Updated Joi schema in `server/middleware/validate.js` for `workflowNodeValidation.nodeType` to accept both 24-character hexadecimal MongoDB ObjectIds and human-readable type names (e.g., "human-task", "approval", "system-task").
+- Enhanced `mapNodes` in `server/services/workflowAnalysis.service.js` to automatically resolve ObjectIds, type names, or nested type objects safely without throwing validation errors.
+- Sanitized node payload construction in client `saveWorkflowSteps`.
+
+6. Automated Testing & Verification
+--------------------------------------------------------------------------------
+- Added unit tests in `ai/tests/test_workflow_services.py`:
+  * `test_verify_clarification_answers_updates_approval_bottleneck`
+  * `test_bottleneck_score_scales_when_time_reduced`
+- Added endpoint integration test in `ai/tests/test_api.py`:
+  * `test_verify_review_endpoint_returns_verified_feedback`
+- Verified all 14 Python pytest cases pass.
+- Verified all 8 Node server tests pass.
+- Verified Vite client production build succeeds with zero errors.
+- Updated project AST knowledge graph with `graphify update .`.
+================================================================================
