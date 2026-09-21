@@ -12,6 +12,8 @@ import {
   AlertCircle,
   Bot,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Edit3,
   FileSpreadsheet,
   FileText,
@@ -116,6 +118,18 @@ const WorkflowWorkspace = () => {
       return toast.error("A workflow requires at least 2 steps");
     }
     setEditableNodes((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleMoveNode = (index, direction) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= editableNodes.length) return;
+    setEditableNodes((prev) => {
+      const next = [...prev];
+      const temp = next[index];
+      next[index] = next[targetIndex];
+      next[targetIndex] = temp;
+      return next;
+    });
   };
 
   const saveWorkflowSteps = async () => {
@@ -572,6 +586,26 @@ const WorkflowWorkspace = () => {
                           onChange={(e) => handleNodeChange(index, "waitMinutes", e.target.value)}
                         />
                       </label>
+                      <div className="reorder-actions">
+                        <button
+                          type="button"
+                          className="reorder-btn"
+                          title="Move step earlier"
+                          disabled={index === 0}
+                          onClick={() => handleMoveNode(index, -1)}
+                        >
+                          <ChevronUp size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="reorder-btn"
+                          title="Move step later"
+                          disabled={index === editableNodes.length - 1}
+                          onClick={() => handleMoveNode(index, 1)}
+                        >
+                          <ChevronDown size={15} />
+                        </button>
+                      </div>
                       <button
                         type="button"
                         className="delete-step-button"

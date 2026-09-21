@@ -465,6 +465,11 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .step-field input { padding: 0.4rem 0.6rem; font-size: 0.82rem; }
 .delete-step-button { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; border-radius: 8px; padding: 0.45rem; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; margin-bottom: 0.2rem; transition: all 0.15s ease; }
 .delete-step-button:hover { background: #fecaca; color: #b91c1c; }
+.reorder-actions { display: flex; flex-direction: column; gap: 0.2rem; margin-bottom: 0.15rem; }
+.reorder-btn { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 5px; padding: 0.2rem 0.35rem; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s ease; }
+.reorder-btn:hover:not(:disabled) { background: #e2e8f0; color: #0f172a; border-color: #94a3b8; }
+.reorder-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
 
 
 
