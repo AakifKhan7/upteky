@@ -141,6 +141,12 @@ npm run check
 
 This runs the server tests, AI tests, and the client production build.
 
+Expected verified result for the current implementation:
+
+- 9 server tests pass;
+- 16 AI tests pass;
+- the client production build succeeds.
+
 ## API checks
 
 Import this collection into Postman:

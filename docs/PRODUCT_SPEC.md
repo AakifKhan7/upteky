@@ -62,7 +62,9 @@ Gemini multimodal extraction is used when configured. A deterministic local extr
 
 ### 4. Verify the digital twin
 
-The current state appears as an interactive graph. High-risk nodes are visually highlighted. A ranked bottleneck list explains the cause and a possible automation. The user answers clarification questions so unknowns remain explicit.
+The current state appears as an interactive graph. High-risk nodes are visually highlighted. A ranked bottleneck list explains the cause and a possible automation. The user can edit, add, remove, or reorder workflow steps. Saving the step editor rebuilds sequential edges and recalculates bottleneck scores from the revised durations, waiting time, applications, and actors.
+
+The user answers clarification questions so unknowns remain explicit. FlowTwin verifies each answer, explains how it applies, and associates an actionable rule with the affected node when possible. Unverified answers remain visible for correction and do not enter the automation blueprint.
 
 ### 5. Simulate the impact
 
@@ -74,7 +76,7 @@ The user supplies daily volume, available employees, and working minutes. The de
 - handoffs;
 - estimated daily capacity.
 
-Results are planning estimates and are labelled accordingly.
+Results are planning estimates and are labelled accordingly. The Impact phase creates a fresh simulation when the user advances from a changed review. Earlier results are treated as stale after workflow or review edits.
 
 ### 6. Generate an automation blueprint
 
@@ -87,6 +89,8 @@ The blueprint includes:
 - whether human approval must remain;
 - a three-phase pilot roadmap.
 
+Only verified clarification answers are carried into the blueprint overview and recommendations. The blueprint is regenerated after review changes so it cannot silently reuse an older process interpretation.
+
 ## Product principles
 
 ### Evidence before automation
@@ -95,7 +99,7 @@ Every recommendation begins with an artifact and an extracted current-state map.
 
 ### Human verification before confidence
 
-Missing context becomes a clarification question. It is not silently invented.
+Missing context becomes a clarification question. Verification feedback tells the reviewer whether the answer supplies a usable role, criterion, threshold, or exception. Unverified answers remain outside the blueprint.
 
 ### Automate movement, not accountability
 
@@ -116,15 +120,16 @@ The MVP succeeds when a first-time user can complete the following without assis
 1. Create a workflow project.
 2. Upload at least one piece of evidence.
 3. Produce a connected current-state graph.
-4. Understand the top bottleneck and why it matters.
-5. Run a what-if simulation.
-6. Receive an actionable, human-safe pilot blueprint.
+4. Correct or reorder the extracted steps and see bottleneck scores update.
+5. Submit clarification answers and understand the verification feedback.
+6. Run a fresh what-if simulation from the reviewed workflow.
+7. Receive an actionable pilot blueprint that uses verified human rules and retains required approvals.
 
 ## Deliberate MVP boundaries
 
 - FlowTwin proposes automation; it does not execute changes in client systems.
 - Simulation estimates are deterministic planning aids, not guaranteed ROI.
-- The MVP does not provide OCR correction or a full BPMN editor.
+- The MVP provides a guided step editor, not OCR correction or a full BPMN editor.
 - Uploaded files use local disk storage. Production deployment should use encrypted object storage and signed access.
 - A single analysis is processed synchronously. A production version should use a queue and progress events for long recordings.
 

@@ -21,12 +21,12 @@
 - Modify: `ai/api/views/workflow_analysis.py` (or `ai/config/urls.py` / router)
 - Test: `ai/tests/test_workflow_analysis.py`
 
-- [ ] **Step 1: Write test for `verify_review` in `ai/tests/`**
-- [ ] **Step 2: Run pytest to verify test fails**
-- [ ] **Step 3: Implement `verify_clarification_answers` in `ai/services/workflow_analysis.py` and hook into API view**
-- [ ] **Step 4: Update `ai/services/automation_blueprint.py` to incorporate verified clarification answers into recommendations and overview**
-- [ ] **Step 5: Run pytest to verify all tests pass**
-- [ ] **Step 6: Commit changes**
+- [x] **Step 1: Write test for `verify_review` in `ai/tests/`**
+- [x] **Step 2: Run pytest to verify test fails**
+- [x] **Step 3: Implement `verify_clarification_answers` in `ai/services/workflow_analysis.py` and hook into API view**
+- [x] **Step 4: Update `ai/services/automation_blueprint.py` to incorporate verified clarification answers into recommendations and overview**
+- [x] **Step 5: Run pytest to verify all tests pass**
+- [x] **Step 6: Commit changes**
 
 ---
 
@@ -39,12 +39,12 @@
 - Modify: `server/services/automationBlueprint.service.js`
 - Test: `server/tests/workflowAnalysis.test.js`
 
-- [ ] **Step 1: Update `workflowAnalysis.model.js` schema for `clarificationQuestions` to include `verified`, `feedback`, `appliedNodeKey`**
-- [ ] **Step 2: Add `verifyReview` method in `server/services/workflowAnalysis.service.js`**
-- [ ] **Step 3: Update `update` handler in `workflowAnalysis.Controller.js` to call `verifyReview` and save updated bottlenecks & questions**
-- [ ] **Step 4: Update `automationBlueprint.service.js` to pass `clarificationQuestions` to AI service**
-- [ ] **Step 5: Run server tests to verify persistence and API updates**
-- [ ] **Step 6: Commit changes**
+- [x] **Step 1: Update `workflowAnalysis.model.js` schema for `clarificationQuestions` to include `verified`, `feedback`, `appliedNodeKey`**
+- [x] **Step 2: Add `verifyReview` method in `server/services/workflowAnalysis.service.js`**
+- [x] **Step 3: Update `update` handler in `workflowAnalysis.Controller.js` to call `verifyReview` and save updated bottlenecks & questions**
+- [x] **Step 4: Update `automationBlueprint.service.js` to pass `clarificationQuestions` to AI service**
+- [x] **Step 5: Run server tests to verify persistence and API updates**
+- [x] **Step 6: Commit changes**
 
 ---
 
@@ -54,19 +54,19 @@
 - Modify: `client/src/pages/WorkflowWorkspace/WorkflowWorkspace.jsx`
 - Modify: `client/src/index.css` (or workspace styles)
 
-- [ ] **Step 1: Update Human Review card in `WorkflowWorkspace.jsx` to show verification status badge and AI feedback text under each question**
-- [ ] **Step 2: Ensure `confirmMap` (`Save review`) updates local `analysis` state with returned `analysis` (including new bottlenecks and feedback)**
-- [ ] **Step 3: Add CSS styling for verified badge (green check + highlight) and guidance feedback**
-- [ ] **Step 4: Build client (`npm run build --prefix client`) to verify no compilation errors**
-- [ ] **Step 5: Commit changes**
+- [x] **Step 1: Update Human Review card in `WorkflowWorkspace.jsx` to show verification status badge and AI feedback text under each question**
+- [x] **Step 2: Ensure `confirmMap` (`Save review`) updates local `analysis` state with returned `analysis` (including new bottlenecks and feedback)**
+- [x] **Step 3: Add CSS styling for verified badge (green check + highlight) and guidance feedback**
+- [x] **Step 4: Build client (`npm run build --prefix client`) to verify no compilation errors**
+- [x] **Step 5: Commit changes**
 
 ---
 
 ### Task 4: End-to-End Verification
 
-- [ ] **Step 1: Verify running dev services pick up backend and client changes**
-- [ ] **Step 2: Test submitting clarification answer in the UI and verify:**
+- [x] **Step 1: Verify running dev services pick up backend and client changes**
+- [x] **Step 2: Test submitting clarification answer in the UI and verify:**
   - Status changes and feedback message appears immediately
   - Bottlenecks update on the Process Map
   - Blueprint generated in Step 4 contains the verified human rule
-- [ ] **Step 3: Run `graphify update .` to keep knowledge graph up to date**
+- [ ] **Step 3: Run `graphify update .` if Graphify is installed for this repository**

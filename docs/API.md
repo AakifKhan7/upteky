@@ -104,6 +104,20 @@ The API also accepts a fully reviewed `summary`, `nodes`, and `edges`. Node type
 
 Clarification answers are verified by the internal AI service or its deterministic fallback. The response adds `verified`, `feedback`, and optional `appliedNodeKey` fields to each clarification question and re-scores the affected bottlenecks. Updating questions or workflow steps makes older simulations and blueprints stale; clients must generate new downstream results.
 
+Example verified question in the response:
+
+```json
+{
+  "question": "Which step requires manager approval?",
+  "answer": "Discounts above 10% require the sales manager.",
+  "verified": true,
+  "feedback": "Verified: Approval threshold applied to the manager approval step.",
+  "appliedNodeKey": "production-approval"
+}
+```
+
+When `nodes` are supplied without `edges`, Express rebuilds sequential edges in the submitted node order. The update recalculates bottleneck scores before returning the populated analysis.
+
 ### Read and delete
 
 - `GET /workflow-analyses?projectId=:projectId`

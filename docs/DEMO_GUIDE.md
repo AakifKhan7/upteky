@@ -34,7 +34,7 @@ Open **Workflows**, create **Order to quotation**, and upload the prepared artif
 
 Call out that the artifact belongs to the authenticated user and is never sent directly from the browser to the AI service.
 
-### 1:30–2:35 — Digital twin and bottlenecks
+### 1:30–2:50 — Digital twin and verified review
 
 Choose **Analyze workflow**. On the process map, point to:
 
@@ -45,11 +45,13 @@ Choose **Analyze workflow**. On the process map, point to:
 - the ranked, plain-language explanation;
 - clarification questions that prevent the model from hiding uncertainty.
 
+Open **Modify Workflow Steps**, adjust one duration, move a step, and choose **Save & Re-score**. Point out that the graph order and bottleneck scores now reflect the reviewed process. Enter the prepared approval and exception answers, choose **Save review**, and show the verification feedback beneath each question.
+
 Say:
 
-> FlowTwin does not jump from a video to an automation. It reconstructs the current state and asks a human to verify what is uncertain.
+> FlowTwin reconstructs a draft, lets the process owner correct it, and verifies the operating rules before those rules affect the blueprint.
 
-### 2:35–3:35 — Simulate before building
+### 2:50–3:40 — Simulate before building
 
 Open **Impact**. Use:
 
@@ -57,15 +59,15 @@ Open **Impact**. Use:
 - 3 employees;
 - 480 minutes per employee.
 
-Run the simulation and compare current versus proposed processing time, waiting time, manual steps, handoffs, and capacity.
+Choose **Estimate impact**. The workspace creates a fresh simulation from the latest saved review. Compare current versus proposed processing time, waiting time, manual steps, handoffs, and capacity.
 
 Say:
 
 > The model is intentionally transparent. These are estimates based on the reviewed steps and visible assumptions, not a magic ROI promise.
 
-### 3:35–4:40 — Automation blueprint
+### 3:40–4:40 — Automation blueprint
 
-Generate the blueprint. Show that each recommendation explains:
+Generate the blueprint. Show the verified approval rule in the overview, then show that each recommendation explains:
 
 - the observed problem;
 - the proposed solution;
@@ -91,7 +93,7 @@ Traditional process mining is strongest when clean event logs already exist. Flo
 
 ### How do you prevent AI hallucination?
 
-The AI output is schema constrained, normalized, scored by deterministic rules, and presented for human verification. Unknowns are clarification questions. The product does not execute client-system changes.
+The AI output is schema constrained and normalized. Deterministic rules score bottlenecks, while the reviewer can correct the step order and timing. Clarification answers receive verification feedback, and only verified rules enter the blueprint. The product does not execute client-system changes.
 
 ### Why use both Node and Python?
 

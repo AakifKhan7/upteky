@@ -100,9 +100,9 @@ Do not expand a controller when a feature creates another record. Name that reco
 ```text
 WorkflowProject
   -> WorkflowArtifact (one or more pieces of evidence)
-  -> WorkflowAnalysis (current-state graph and bottlenecks)
+  -> WorkflowAnalysis (editable current-state graph, scored bottlenecks, and verified questions)
   -> WorkflowSimulation (baseline and proposed metrics)
-  -> AutomationBlueprint (future-state graph and implementation phases)
+  -> AutomationBlueprint (verified rules, future-state graph, and implementation phases)
 ```
 
-Each stage is a separate owner-scoped, auditable, soft-deleted entity. An analysis keeps references to the evidence that produced it; later simulations and blueprints reference the exact analysis version they used.
+Each stage is a separate owner-scoped, auditable, soft-deleted entity. An analysis keeps references to the evidence that produced it. Saving reordered steps or clarification answers invokes the private review-verification service, re-scores bottlenecks, and persists `verified`, `feedback`, and `appliedNodeKey` on each question. The client clears loaded simulations and blueprints after an analysis change and creates new downstream records from the latest saved state.

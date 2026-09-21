@@ -236,10 +236,12 @@ Creating an analysis, simulation, or blueprint performs the relevant computation
 6. Deterministic Python rules score bottlenecks
 7. Express maps node-type names to lookup ObjectIds
 8. Express saves the analysis in MongoDB
-9. React displays the graph for employee review
-10. PUT /api/workflow-analyses/:id saves corrections
-11. POST /api/workflow-simulations creates a comparison
-12. POST /api/automation-blueprints creates the implementation plan
+9. React displays the graph and a step editor for employee review
+10. PUT /api/workflow-analyses/:id saves reordered or edited steps and re-scores bottlenecks
+11. The same update verifies clarification answers and stores feedback plus the affected node key
+12. React clears any loaded simulation and blueprint because they were produced from the previous analysis state
+13. POST /api/workflow-simulations creates a fresh comparison from the saved analysis
+14. POST /api/automation-blueprints creates the implementation plan using verified human rules only
 ```
 
 ## AI behavior
@@ -248,7 +250,7 @@ When `GEMINI_API_KEY` is configured, the Django service can send supported recor
 
 For local development and automated tests, the service includes a deterministic fallback extractor for CSV evidence, project descriptions, and artifact notes. This makes the complete demo workflow testable without network access or an AI credential.
 
-AI output is always treated as a draft. Users must verify process steps and answer clarification questions before a workflow is considered completed.
+AI output is always treated as a draft. Users can edit or reorder steps before saving the review. Clarification answers are verified through the private AI service or the deterministic server fallback. A workflow remains in `needs-review` until every required answer is present and verified. Any saved review change makes previously loaded simulations and blueprints stale, so the client requires fresh downstream results.
 
 ## Security
 
