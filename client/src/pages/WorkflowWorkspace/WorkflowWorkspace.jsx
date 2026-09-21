@@ -12,14 +12,18 @@ import {
   AlertCircle,
   Bot,
   CheckCircle2,
+  Edit3,
   FileSpreadsheet,
   FileText,
   Gauge,
   GitBranch,
   Lightbulb,
   LoaderCircle,
+  Plus,
   RefreshCw,
+  Save,
   Sparkles,
+  Trash2,
   UploadCloud,
   Video,
   WandSparkles,
@@ -64,6 +68,76 @@ const WorkflowWorkspace = () => {
   const [working, setWorking] = useState("");
   const [pageError, setPageError] = useState("");
   const [assumptions, setAssumptions] = useState({ dailyItems: 50, availableEmployees: 3, workingMinutesPerDay: 480 });
+  const [isEditingSteps, setIsEditingSteps] = useState(false);
+  const [editableNodes, setEditableNodes] = useState([]);
+
+  useEffect(() => {
+    if (analysis?.nodes) {
+      setEditableNodes(
+        analysis.nodes.map((node) => ({
+          nodeKey: node.nodeKey,
+          title: node.title,
+          actor: node.actor || "",
+          application: node.application || "",
+          durationMinutes: node.durationMinutes ?? 0,
+          waitMinutes: node.waitMinutes ?? 0,
+          manual: node.manual !== false,
+          nodeType: node.nodeType?.name || (typeof node.nodeType === "string" ? node.nodeType : "human-task"),
+        }))
+      );
+    }
+  }, [analysis]);
+
+  const handleNodeChange = (index, field, value) => {
+    setEditableNodes((prev) =>
+      prev.map((node, i) => (i === index ? { ...node, [field]: value } : node))
+    );
+  };
+
+  const handleAddNode = () => {
+    const newIdx = editableNodes.length + 1;
+    setEditableNodes((prev) => [
+      ...prev,
+      {
+        nodeKey: `step-${Date.now()}`,
+        title: `New Step ${newIdx}`,
+        actor: "Operations",
+        application: "System",
+        durationMinutes: 5,
+        waitMinutes: 0,
+        manual: true,
+        nodeType: "human-task",
+      },
+    ]);
+  };
+
+  const handleDeleteNode = (index) => {
+    if (editableNodes.length <= 2) {
+      return toast.error("A workflow requires at least 2 steps");
+    }
+    setEditableNodes((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const saveWorkflowSteps = async () => {
+    setWorking("savingSteps");
+    setPageError("");
+    try {
+      const data = await workflowAnalysisApi.update(analysis._id, {
+        nodes: editableNodes.map((n) => ({
+          ...n,
+          durationMinutes: Math.max(Number(n.durationMinutes) || 0, 0),
+          waitMinutes: Math.max(Number(n.waitMinutes) || 0, 0),
+        })),
+      });
+      setAnalysis((current) => ({ ...current, ...data.analysis }));
+      setIsEditingSteps(false);
+      toast.success("Workflow steps updated & bottlenecks re-analyzed!");
+    } catch (error) {
+      reportError(error);
+    } finally {
+      setWorking("");
+    }
+  };
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
@@ -399,8 +473,119 @@ const WorkflowWorkspace = () => {
           <div className="card process-map-card">
             <div className="section-title between">
               <div><p className="eyebrow">Current-state digital twin</p><h2>{analysis.summary}</h2></div>
-              <span className="map-legend"><i /> Bottleneck</span>
+              <div className="inline-actions">
+                <button
+                  type="button"
+                  className={isEditingSteps ? "button-primary" : "button-secondary"}
+                  onClick={() => {
+                    if (!isEditingSteps && analysis?.nodes) {
+                      setEditableNodes(
+                        analysis.nodes.map((node) => ({
+                          nodeKey: node.nodeKey,
+                          title: node.title,
+                          actor: node.actor || "",
+                          application: node.application || "",
+                          durationMinutes: node.durationMinutes ?? 0,
+                          waitMinutes: node.waitMinutes ?? 0,
+                          manual: node.manual !== false,
+                          nodeType: node.nodeType?.name || (typeof node.nodeType === "string" ? node.nodeType : "human-task"),
+                        }))
+                      );
+                    }
+                    setIsEditingSteps(!isEditingSteps);
+                  }}
+                >
+                  <Edit3 size={15} /> {isEditingSteps ? "Close Step Editor" : "Modify Workflow Steps"}
+                </button>
+                <span className="map-legend"><i /> Bottleneck</span>
+              </div>
             </div>
+
+            {isEditingSteps && (
+              <div className="step-editor-panel">
+                <div className="step-editor-header">
+                  <div>
+                    <h3>Edit & Reconfigure Workflow Steps</h3>
+                    <p>Change step names, tools, active work time, wait time, or add/delete steps.</p>
+                  </div>
+                  <div className="inline-actions">
+                    <button type="button" className="button-secondary" onClick={handleAddNode}>
+                      <Plus size={15} /> Add Step
+                    </button>
+                    <button
+                      type="button"
+                      className="button-primary"
+                      disabled={working === "savingSteps"}
+                      onClick={saveWorkflowSteps}
+                    >
+                      <Save size={15} /> {working === "savingSteps" ? "Saving & Recomputing…" : "Save & Recompute"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="step-editor-list">
+                  {editableNodes.map((node, index) => (
+                    <div className="step-editor-row" key={node.nodeKey || index}>
+                      <span className="step-number">{index + 1}</span>
+                      <label className="field step-field title-field">
+                        Step Title
+                        <input
+                          type="text"
+                          value={node.title}
+                          onChange={(e) => handleNodeChange(index, "title", e.target.value)}
+                          placeholder="e.g. Verify stock"
+                        />
+                      </label>
+                      <label className="field step-field">
+                        System / App
+                        <input
+                          type="text"
+                          value={node.application}
+                          onChange={(e) => handleNodeChange(index, "application", e.target.value)}
+                          placeholder="e.g. ERP"
+                        />
+                      </label>
+                      <label className="field step-field">
+                        Role / Actor
+                        <input
+                          type="text"
+                          value={node.actor}
+                          onChange={(e) => handleNodeChange(index, "actor", e.target.value)}
+                          placeholder="e.g. Sales"
+                        />
+                      </label>
+                      <label className="field step-field num-field">
+                        Work (min)
+                        <input
+                          type="number"
+                          min="0"
+                          value={node.durationMinutes}
+                          onChange={(e) => handleNodeChange(index, "durationMinutes", e.target.value)}
+                        />
+                      </label>
+                      <label className="field step-field num-field">
+                        Wait (min)
+                        <input
+                          type="number"
+                          min="0"
+                          value={node.waitMinutes}
+                          onChange={(e) => handleNodeChange(index, "waitMinutes", e.target.value)}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="delete-step-button"
+                        title="Delete this step"
+                        onClick={() => handleDeleteNode(index)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="flow-canvas">
               <ReactFlow nodes={graph.nodes} edges={graph.edges} fitView minZoom={0.35} maxZoom={1.5}>
                 <Background gap={20} color="#e2e8f0" />

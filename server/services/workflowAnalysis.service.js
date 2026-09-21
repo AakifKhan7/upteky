@@ -25,6 +25,7 @@ const mapNodes = async (nodes) => {
 };
 
 const workflowAnalysisService = {
+  mapNodes,
   create: async ({ project, artifacts, userId }) => {
     const processingStatus = await statusHelper.getStatusIdByName("processing", false);
     const analysis = await WorkflowAnalysis.create({

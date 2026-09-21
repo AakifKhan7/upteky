@@ -51,24 +51,37 @@ const workflowAnalysisController = {
       }
 
       if (req.body.summary !== undefined) analysis.summary = req.body.summary;
-      if (req.body.nodes !== undefined) analysis.nodes = req.body.nodes;
-      if (req.body.edges !== undefined) analysis.edges = req.body.edges;
-      if (req.body.clarificationQuestions !== undefined) {
-        const hasAnswers = req.body.clarificationQuestions.some((q) => q.answer && q.answer.trim());
-        if (hasAnswers) {
-          const verification = await workflowAnalysisService.verifyReview({
-            analysis,
-            clarificationQuestions: req.body.clarificationQuestions,
-          });
-          analysis.clarificationQuestions = verification.clarificationQuestions || req.body.clarificationQuestions;
-          if (verification.bottlenecks && verification.bottlenecks.length) {
-            analysis.bottlenecks = verification.bottlenecks;
-          }
+      if (req.body.nodes !== undefined) {
+        analysis.nodes = await workflowAnalysisService.mapNodes(req.body.nodes);
+        if (req.body.edges !== undefined) {
+          analysis.edges = req.body.edges;
         } else {
-          analysis.clarificationQuestions = req.body.clarificationQuestions;
+          analysis.edges = analysis.nodes.slice(0, -1).map((node, i) => ({
+            sourceNodeKey: node.nodeKey,
+            targetNodeKey: analysis.nodes[i + 1].nodeKey,
+            condition: "",
+          }));
+        }
+      } else if (req.body.edges !== undefined) {
+        analysis.edges = req.body.edges;
+      }
+
+      if (req.body.clarificationQuestions !== undefined || req.body.nodes !== undefined) {
+        const questionsToVerify = req.body.clarificationQuestions !== undefined
+          ? req.body.clarificationQuestions
+          : analysis.clarificationQuestions;
+
+        const verification = await workflowAnalysisService.verifyReview({
+          analysis,
+          clarificationQuestions: questionsToVerify,
+        });
+
+        analysis.clarificationQuestions = verification.clarificationQuestions || questionsToVerify;
+        if (verification.bottlenecks && verification.bottlenecks.length) {
+          analysis.bottlenecks = verification.bottlenecks;
         }
       }
-      const hasOpenQuestions = analysis.clarificationQuestions.some((item) => !item.answer?.trim());
+      const hasOpenQuestions = (analysis.clarificationQuestions || []).some((item) => !item.answer?.trim());
       analysis.status = await statusHelper.getStatusIdByName(hasOpenQuestions ? "needs-review" : "completed", false);
       analysis.updatedBy = req.user.id;
       await analysis.save();

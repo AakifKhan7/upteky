@@ -363,23 +363,29 @@ def normalize_workflow(result):
 def detect_bottlenecks(nodes, edges):
     bottlenecks = []
     for node in nodes:
-        lowered = f"{node['title']} {node['application']}".lower()
+        title = str(node.get("title", "")).strip()
+        application = str(node.get("application", "")).strip()
+        node_type = str(node.get("nodeType", "human-task")).strip().lower()
+        duration = float(node.get("durationMinutes", 0) or 0)
+        wait = float(node.get("waitMinutes", 0) or 0)
+        manual = bool(node.get("manual", True))
+        lowered = f"{title} {application}".lower()
         score = 0
         reason = ""
         suggestion = ""
-        if node["nodeType"] == "manual-data-entry" or any(word in lowered for word in ["copy", "excel"]):
+        if node_type == "manual-data-entry" or any(word in lowered for word in ["copy", "excel"]):
             score = 88
             reason = "Information is manually transferred between systems, increasing time and error risk."
             suggestion = "Capture structured data once and synchronize it with the destination system."
-        elif node["waitMinutes"] >= 20 or node["nodeType"] == "wait":
-            score = min(95, 60 + int(node["waitMinutes"] / 5))
+        elif wait >= 20 or node_type == "wait":
+            score = min(95, 60 + int(wait / 5))
             reason = "The workflow pauses while another person or system provides information."
             suggestion = "Introduce a tracked request, notification, and escalation path."
-        elif node["nodeType"] == "approval":
+        elif node_type == "approval" or "approv" in lowered:
             score = 68
             reason = "A centralized approval can block every item in the queue."
             suggestion = "Use rule-based routing while retaining human approval for exceptions."
-        elif node["manual"] and node["durationMinutes"] >= 10:
+        elif manual and duration >= 10:
             score = 62
             reason = "A repetitive human task consumes significant active processing time."
             suggestion = "Standardize inputs and automate the repeatable portion of the task."
@@ -387,24 +393,24 @@ def detect_bottlenecks(nodes, edges):
         if score:
             bottlenecks.append(
                 {
-                    "nodeKey": node["nodeKey"],
-                    "title": node["title"],
+                    "nodeKey": node.get("nodeKey", slugify(title)),
+                    "title": title,
                     "reason": reason,
                     "score": score,
                     "suggestedAutomation": suggestion,
                 }
             )
 
-    node_map = {node["nodeKey"]: node for node in nodes}
+    node_map = {node.get("nodeKey"): node for node in nodes}
     for edge in edges:
-        source = node_map.get(edge["sourceNodeKey"])
-        target = node_map.get(edge["targetNodeKey"])
-        if source and target and source["application"] != target["application"] and target["manual"]:
-            if not any(item["nodeKey"] == target["nodeKey"] for item in bottlenecks):
+        source = node_map.get(edge.get("sourceNodeKey"))
+        target = node_map.get(edge.get("targetNodeKey"))
+        if source and target and source.get("application") != target.get("application") and target.get("manual", True):
+            if not any(item["nodeKey"] == target.get("nodeKey") for item in bottlenecks):
                 bottlenecks.append(
                     {
-                        "nodeKey": target["nodeKey"],
-                        "title": target["title"],
+                        "nodeKey": target.get("nodeKey"),
+                        "title": target.get("title", ""),
                         "reason": "The handoff moves work between applications and may require manual re-entry.",
                         "score": 58,
                         "suggestedAutomation": "Connect the systems or pass structured context between steps.",
@@ -430,7 +436,7 @@ def analyze_workflow(payload, files=None):
 def verify_clarification_answers(payload):
     nodes = payload.get("nodes", [])
     edges = payload.get("edges", [])
-    bottlenecks = [dict(b) for b in payload.get("bottlenecks", [])]
+    bottlenecks = detect_bottlenecks(nodes, edges) if nodes else [dict(b) for b in payload.get("bottlenecks", [])]
     raw_questions = payload.get("clarificationQuestions", [])
 
     verified_questions = []
