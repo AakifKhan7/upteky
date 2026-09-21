@@ -55,6 +55,25 @@ const fileIcon = (mimeType) => {
 
 const statusLabel = (status) => (status?.status || "draft").replaceAll("-", " ");
 const reductionPercent = (current, proposed) => current > 0 ? Math.max(Math.round(((current - proposed) / current) * 100), 0) : 0;
+const toEditableNode = (node) => ({
+  nodeKey: node.nodeKey,
+  title: node.title,
+  description: node.description || "",
+  actor: node.actor || "",
+  application: node.application || "",
+  durationMinutes: node.durationMinutes ?? 0,
+  waitMinutes: node.waitMinutes ?? 0,
+  manual: node.manual !== false,
+  nodeType: node.nodeType?.name || (typeof node.nodeType === "string" ? node.nodeType : "human-task"),
+  evidence: node.evidence || "",
+});
+const isCurrentForAnalysis = (record, currentAnalysis) => {
+  if (!record || !currentAnalysis) return false;
+  const analysisUpdatedAt = Date.parse(currentAnalysis.updatedAt);
+  const recordUpdatedAt = Date.parse(record.updatedAt || record.createdAt);
+  if (Number.isNaN(analysisUpdatedAt) || Number.isNaN(recordUpdatedAt)) return true;
+  return recordUpdatedAt >= analysisUpdatedAt;
+};
 
 const WorkflowWorkspace = () => {
   const { projectId } = useParams();
@@ -75,18 +94,7 @@ const WorkflowWorkspace = () => {
 
   useEffect(() => {
     if (analysis?.nodes) {
-      setEditableNodes(
-        analysis.nodes.map((node) => ({
-          nodeKey: node.nodeKey,
-          title: node.title,
-          actor: node.actor || "",
-          application: node.application || "",
-          durationMinutes: node.durationMinutes ?? 0,
-          waitMinutes: node.waitMinutes ?? 0,
-          manual: node.manual !== false,
-          nodeType: node.nodeType?.name || (typeof node.nodeType === "string" ? node.nodeType : "human-task"),
-        }))
-      );
+      setEditableNodes(analysis.nodes.map(toEditableNode));
     }
   }, [analysis]);
 
@@ -103,12 +111,14 @@ const WorkflowWorkspace = () => {
       {
         nodeKey: `step-${Date.now()}`,
         title: `New Step ${newIdx}`,
+        description: "",
         actor: "Operations",
         application: "System",
         durationMinutes: 5,
         waitMinutes: 0,
         manual: true,
         nodeType: "human-task",
+        evidence: "",
       },
     ]);
   };
@@ -140,6 +150,7 @@ const WorkflowWorkspace = () => {
         nodes: editableNodes.map((n, i) => ({
           nodeKey: n.nodeKey || `step-${i + 1}`,
           title: (n.title || `Step ${i + 1}`).trim(),
+          description: n.description || "",
           actor: (n.actor || "Operations").trim(),
           application: (n.application || "Manual process").trim(),
           durationMinutes: Math.max(Number(n.durationMinutes) || 0, 0),
@@ -148,11 +159,14 @@ const WorkflowWorkspace = () => {
           nodeType: (typeof n.nodeType === "object" && n.nodeType?._id)
             ? n.nodeType._id
             : (n.nodeType || "human-task"),
+          evidence: n.evidence || "",
         })),
       });
       setAnalysis((current) => ({ ...current, ...data.analysis }));
+      setSimulation(null);
+      setBlueprint(null);
       setIsEditingSteps(false);
-      toast.success("Workflow steps updated & bottlenecks re-analyzed!");
+      toast.success("Workflow updated. Re-run impact to refresh downstream estimates.");
     } catch (error) {
       reportError(error);
     } finally {
@@ -187,9 +201,15 @@ const WorkflowWorkspace = () => {
           workflowSimulationApi.list({ projectId, analysisId: latestAnalysis._id, limit: 1 }),
           automationBlueprintApi.list({ projectId, analysisId: latestAnalysis._id, limit: 1 }),
         ]);
-        if (simulationResult.status === "fulfilled") latestSimulation = simulationResult.value.simulations[0] || null;
+        if (simulationResult.status === "fulfilled") {
+          const candidate = simulationResult.value.simulations[0] || null;
+          latestSimulation = isCurrentForAnalysis(candidate, latestAnalysis) ? candidate : null;
+        }
         else loadErrors.push(simulationResult.reason.message);
-        if (blueprintResult.status === "fulfilled") latestBlueprint = blueprintResult.value.blueprints[0] || null;
+        if (blueprintResult.status === "fulfilled") {
+          const candidate = blueprintResult.value.blueprints[0] || null;
+          latestBlueprint = isCurrentForAnalysis(candidate, latestAnalysis) ? candidate : null;
+        }
         else loadErrors.push(blueprintResult.reason.message);
       }
 
@@ -264,7 +284,7 @@ const WorkflowWorkspace = () => {
     setAnalysis((current) => ({
       ...current,
       clarificationQuestions: current.clarificationQuestions.map((item, itemIndex) => (
-        itemIndex === index ? { ...item, answer } : item
+        itemIndex === index ? { ...item, answer, verified: false, feedback: "" } : item
       )),
     }));
   };
@@ -277,6 +297,8 @@ const WorkflowWorkspace = () => {
         clarificationQuestions: analysis.clarificationQuestions.map(({ question, answer }) => ({ question, answer: answer || "" })),
       });
       setAnalysis((current) => ({ ...current, ...data.analysis }));
+      setSimulation(null);
+      setBlueprint(null);
       toast.success("Review verified and bottlenecks updated!");
     } catch (error) {
       reportError(error);
@@ -523,18 +545,7 @@ const WorkflowWorkspace = () => {
                   className={isEditingSteps ? "button-primary" : "button-secondary"}
                   onClick={() => {
                     if (!isEditingSteps && analysis?.nodes) {
-                      setEditableNodes(
-                        analysis.nodes.map((node) => ({
-                          nodeKey: node.nodeKey,
-                          title: node.title,
-                          actor: node.actor || "",
-                          application: node.application || "",
-                          durationMinutes: node.durationMinutes ?? 0,
-                          waitMinutes: node.waitMinutes ?? 0,
-                          manual: node.manual !== false,
-                          nodeType: node.nodeType?.name || (typeof node.nodeType === "string" ? node.nodeType : "human-task"),
-                        }))
-                      );
+                      setEditableNodes(analysis.nodes.map(toEditableNode));
                     }
                     setIsEditingSteps(!isEditingSteps);
                   }}
@@ -562,7 +573,7 @@ const WorkflowWorkspace = () => {
                       disabled={working === "savingSteps"}
                       onClick={saveWorkflowSteps}
                     >
-                      <Save size={15} /> {working === "savingSteps" ? "Saving & Recomputing…" : "Save & Recompute"}
+                      <Save size={15} /> {working === "savingSteps" ? "Saving & Re-scoring…" : "Save & Re-score"}
                     </button>
                   </div>
                 </div>
@@ -742,12 +753,10 @@ const WorkflowWorkspace = () => {
                   </ResponsiveContainer>
                 </div>
                 {simulation.notes?.length > 0 && (
-                  <div style={{ margin: "1rem 0", padding: "0.75rem 1rem", background: "rgba(15, 118, 110, 0.05)", borderRadius: "8px", border: "1px solid rgba(15, 118, 110, 0.15)" }}>
-                    <p style={{ margin: "0 0 0.4rem 0", fontSize: "0.85rem", fontWeight: "600", color: "#0f766e" }}>Model Methodology & Notes</p>
+                  <div className="simulation-notes">
+                    <strong>Model methodology and notes</strong>
                     {simulation.notes.map((note, index) => (
-                      <p key={index} style={{ margin: "0.2rem 0", fontSize: "0.82rem", color: "#475569" }}>
-                        ✓ {note}
-                      </p>
+                      <p key={index}>{note}</p>
                     ))}
                   </div>
                 )}

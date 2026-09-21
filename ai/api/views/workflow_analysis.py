@@ -1,7 +1,7 @@
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from api.serializers.workflow_analysis import WorkflowAnalysisSerializer
+from api.serializers.workflow_analysis import WorkflowAnalysisReviewSerializer, WorkflowAnalysisSerializer
 from services.workflow_analysis import analyze_workflow, verify_clarification_answers
 
 
@@ -23,7 +23,8 @@ class WorkflowAnalysisView(APIView):
 
 class WorkflowAnalysisVerifyReviewView(APIView):
     def post(self, request):
-        payload = request.data
-        result = verify_clarification_answers(payload)
+        serializer = WorkflowAnalysisReviewSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        result = verify_clarification_answers(serializer.validated_data)
         return Response({"message": "Review verified successfully", "result": result})
 

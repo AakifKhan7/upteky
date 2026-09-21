@@ -155,6 +155,28 @@ def test_blueprint_keeps_approval_human_and_automates_reentry():
     assert len(result["implementationPhases"]) == 3
 
 
+def test_blueprint_uses_only_verified_review_rules():
+    result = build_blueprint(
+        {
+            "project": {"name": "Order to quote"},
+            "analysis": {
+                "nodes": sample_nodes(),
+                "edges": sample_edges(),
+                "bottlenecks": [],
+                "clarificationQuestions": [
+                    {
+                        "question": "Which approval rule applies?",
+                        "answer": "This long answer was not verified.",
+                        "verified": False,
+                    }
+                ],
+            },
+        }
+    )
+
+    assert "This long answer was not verified" not in result["overview"]
+
+
 def test_verify_clarification_answers_updates_approval_bottleneck():
     from services.workflow_analysis import verify_clarification_answers
 

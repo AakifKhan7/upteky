@@ -100,7 +100,9 @@ The simplest review request updates clarification answers:
 }
 ```
 
-The API also accepts a fully reviewed `summary`, `nodes`, and `edges`. Node type values must be lookup ObjectIds.
+The API also accepts a fully reviewed `summary`, `nodes`, and `edges`. Node type values may be workflow-node-type lookup ObjectIds or their seeded names, such as `human-task` or `approval`.
+
+Clarification answers are verified by the internal AI service or its deterministic fallback. The response adds `verified`, `feedback`, and optional `appliedNodeKey` fields to each clarification question and re-scores the affected bottlenecks. Updating questions or workflow steps makes older simulations and blueprints stale; clients must generate new downstream results.
 
 ### Read and delete
 
@@ -159,6 +161,7 @@ The response contains `baseline` and `proposed` metrics for processing time, wai
 The browser must never call these routes. They require `X-Service-Token` matching `AI_SERVICE_SECRET`.
 
 - `POST http://localhost:8000/workflow-analyses`
+- `POST http://localhost:8000/workflow-analyses/verify-review`
 - `POST http://localhost:8000/workflow-simulations`
 - `POST http://localhost:8000/automation-blueprints`
 

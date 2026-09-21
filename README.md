@@ -39,7 +39,8 @@ FlowTwin identifies repeated data entry, application switching, waiting periods,
 - Multipart workflow artifact uploads
 - Artifact metadata and type lookup collections
 - AI-assisted workflow extraction through an internal Django service
-- Editable workflow nodes, edges, and clarification answers
+- Editable and reorderable workflow steps with automatic bottleneck re-scoring
+- Verified clarification answers that carry human-approved rules into the blueprint
 - Deterministic bottleneck scoring
 - Before-and-after workflow simulation
 - Automation blueprint generation

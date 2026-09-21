@@ -469,10 +469,9 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .reorder-btn { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 5px; padding: 0.2rem 0.35rem; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s ease; }
 .reorder-btn:hover:not(:disabled) { background: #e2e8f0; color: #0f172a; border-color: #94a3b8; }
 .reorder-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-
-
-
-
+.simulation-notes { background: rgba(15, 118, 110, .05); border: 1px solid rgba(15, 118, 110, .15); border-radius: 8px; margin: 1rem 0; padding: .75rem 1rem; }
+.simulation-notes strong { color: var(--brand); display: block; font-size: .85rem; margin-bottom: .4rem; }
+.simulation-notes p { color: #475569; font-size: .82rem; margin: .2rem 0; }
 @media (max-width: 1040px) {
   .service-state { font-size: 0; padding: .55rem; }
   .service-state i { height: 8px; width: 8px; }
@@ -492,6 +491,11 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .page-alert .button-secondary { margin-left: 1.75rem; }
   .phase-nav button strong { display: none; }
   .stage-context { align-items: flex-start; }
+  .step-editor-row { align-items: stretch; flex-direction: column; }
+  .step-field.num-field { flex-basis: auto; }
+  .step-number { margin: 0; width: auto; }
+  .reorder-actions { flex-direction: row; margin: 0; }
+  .reorder-btn, .delete-step-button { min-height: 36px; }
 }
 
 @media (max-width: 560px) {

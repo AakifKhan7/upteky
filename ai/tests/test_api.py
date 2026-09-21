@@ -40,7 +40,12 @@ def test_example_returns_deterministic_result():
 def test_workflow_endpoints_require_service_token():
     client = Client()
 
-    for path in ["/workflow-analyses", "/workflow-simulations", "/automation-blueprints"]:
+    for path in [
+        "/workflow-analyses",
+        "/workflow-analyses/verify-review",
+        "/workflow-simulations",
+        "/automation-blueprints",
+    ]:
         response = client.post(path, {}, content_type="application/json")
         assert response.status_code == 401
 
@@ -136,4 +141,21 @@ def test_verify_review_endpoint_returns_verified_feedback(monkeypatch):
     result = response.json()["result"]
     assert result["clarificationQuestions"][0]["verified"] is True
     assert "Discounts above 10%" in result["bottlenecks"][0]["suggestedAutomation"]
+
+
+@override_settings(AI_SERVICE_SECRET="test-secret")
+def test_verify_review_endpoint_rejects_invalid_payload():
+    response = Client().post(
+        "/workflow-analyses/verify-review",
+        {
+            "nodes": [],
+            "clarificationQuestions": [{"question": "Approval rule?", "answer": "x" * 4001}],
+        },
+        content_type="application/json",
+        headers={"X-Service-Token": "test-secret"},
+    )
+
+    assert response.status_code == 400
+    assert "nodes" in response.json()
+    assert "clarificationQuestions" in response.json()
 

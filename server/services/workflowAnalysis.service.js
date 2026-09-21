@@ -41,6 +41,15 @@ const mapNodes = async (nodes) => {
   });
 };
 
+const resolveNodeTypeName = (nodeType, namesById) => {
+  if (nodeType && typeof nodeType === "object" && nodeType.name) {
+    return workflowLookupHelper.normalizeName(nodeType.name);
+  }
+
+  const rawType = nodeType?._id?.toString?.() || nodeType?.toString?.() || "";
+  return namesById.get(rawType) || workflowLookupHelper.normalizeName(rawType) || "human-task";
+};
+
 const workflowAnalysisService = {
   mapNodes,
   create: async ({ project, artifacts, userId }) => {
@@ -91,6 +100,10 @@ const workflowAnalysisService = {
 
   verifyReview: async ({ analysis, clarificationQuestions }) => {
     try {
+      const nodeTypes = await workflowLookupHelper.getNodeTypeMap();
+      const namesById = new Map(
+        Array.from(nodeTypes.entries()).map(([name, id]) => [id.toString(), name])
+      );
       const payload = {
         nodes: analysis.nodes.map((node) => ({
           nodeKey: node.nodeKey,
@@ -100,7 +113,7 @@ const workflowAnalysisService = {
           durationMinutes: node.durationMinutes,
           waitMinutes: node.waitMinutes,
           manual: node.manual,
-          nodeType: node.nodeType?.name || "human-task",
+          nodeType: resolveNodeTypeName(node.nodeType, namesById),
         })),
         edges: analysis.edges || [],
         bottlenecks: analysis.bottlenecks || [],
@@ -127,4 +140,5 @@ const workflowAnalysisService = {
 };
 
 export default workflowAnalysisService;
+export { resolveNodeTypeName };
 

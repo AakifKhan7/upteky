@@ -81,8 +81,10 @@ const workflowAnalysisController = {
           analysis.bottlenecks = verification.bottlenecks;
         }
       }
-      const hasOpenQuestions = (analysis.clarificationQuestions || []).some((item) => !item.answer?.trim());
-      analysis.status = await statusHelper.getStatusIdByName(hasOpenQuestions ? "needs-review" : "completed", false);
+      const hasUnverifiedQuestions = (analysis.clarificationQuestions || []).some(
+        (item) => !item.answer?.trim() || item.verified !== true
+      );
+      analysis.status = await statusHelper.getStatusIdByName(hasUnverifiedQuestions ? "needs-review" : "completed", false);
       analysis.updatedBy = req.user.id;
       await analysis.save();
       await analysis.populate([

@@ -83,6 +83,8 @@ Expected result:
 - approval waiting remains visible;
 - the Human review card contains clarification questions.
 
+Optional editor check: choose **Modify Workflow Steps**, change a duration, reorder two steps, and choose **Save & Re-score**. The graph and bottleneck scores should update. The previous impact and blueprint results must remain unavailable until they are regenerated from the edited process.
+
 If `GEMINI_API_KEY` is empty, the deterministic fallback reads the included CSV and produces the same five-step workflow. This is expected and requires no external API key.
 
 ### 5. Complete human review
@@ -96,7 +98,7 @@ Common exception: Requested inventory is not available.
 
 Choose **Save review**, then **Estimate impact**.
 
-Expected result: the status changes to **completed** and the Impact stage opens.
+Expected result: answered questions show verification feedback, the status changes to **completed**, and the Impact stage opens.
 
 ### 6. Run the simulation
 

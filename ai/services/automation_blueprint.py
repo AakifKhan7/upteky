@@ -60,7 +60,7 @@ def build_blueprint(payload):
 
     verified_questions = [
         q for q in analysis.get("clarificationQuestions", [])
-        if q.get("verified") or (q.get("answer") and len(str(q.get("answer")).strip()) >= 5)
+        if q.get("verified") is True and str(q.get("answer", "")).strip()
     ]
 
     if verified_questions:
@@ -71,7 +71,6 @@ def build_blueprint(payload):
             ans = q["answer"].strip()
             lowered = f"{q.get('question', '')} {ans}".lower()
             if any(k in lowered for k in ["approv", "manager", "discount", "threshold", "limit"]):
-                # Enhance approval recommendation
                 for rec in recommendations:
                     if "approv" in rec["title"].lower() or rec.get("requiresHumanApproval"):
                         rec["solution"] = f"Implement automated rule-based routing: {ans}. Auto-approve within limits, route exceptions to manager."
